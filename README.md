@@ -17,4 +17,5 @@ Necesita WebGL 2 y WebCodecs. Todavía no se ha probado en un iPhone real.
 ## Más
 
 - [PROYECTO.md](PROYECTO.md): funciones, arquitectura, parámetros, cómo añadir un look, pruebas y límites.
+- Licencia del código: [MIT](LICENSE).
 - Licencias de terceros: [Mediabunny](LICENSE-mediabunny.txt) (MPL 2.0), [Saira](fuentes/LICENSE-saira.txt) y [VT323](fuentes/LICENSE-vt323.txt) (OFL 1.1).

@@ -10,6 +10,7 @@ Estado: segunda versión, 23 de diciembre de 2026.
 |---|---|
 | `index.html` | Toda la app: interfaz, estilos, shader y lógica |
 | `mediabunny.js` | Mediabunny 1.60.0, sin modificar (lee, recodifica y escribe vídeo) |
+| `LICENSE` | Licencia MIT del código de Cinta |
 | `LICENSE-mediabunny.txt` | Licencia MPL 2.0 de Mediabunny |
 | `sw.js` | Service worker: uso sin conexión |
 | `manifest.webmanifest`, `iconos/` | Nombre e icono al añadirla a la pantalla de inicio |
@@ -199,4 +200,4 @@ Sin probar:
 
 - **Mediabunny:** MPL 2.0. Puedes usarla y distribuirla gratis; conserva su aviso y licencia. Código fuente: <https://github.com/Vanilagy/mediabunny>
 - **Saira y VT323:** SIL Open Font License.
-- **Código de Cinta:** sin licencia asignada. Para que sea open source, añade un archivo `LICENSE`, por ejemplo MIT.
+- **Código de Cinta:** [MIT](LICENSE).
