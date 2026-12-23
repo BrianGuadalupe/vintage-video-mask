@@ -1,10 +1,15 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cinta camcorder</title>
 <meta name="claude:search" content="Editor de vídeo con look de videocámara antigua. Abres un clip, eliges un look (MiniDV, Hi8, VHS, Súper 8), ajustas grano, fugas de luz y fecha impresa, recortas y exportas un MP4 para reels. Interfaz como el cuerpo plateado de una camcorder con su pantalla. También: filtro retro, analógico, VHS, vintage video editor.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;600;700&family=VT323&display=swap">
+<meta name="description" content="Editor de vídeo con look de videocámara antigua. Todo se procesa en tu dispositivo.">
+<meta name="theme-color" content="#cbcac5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#2b2b2a" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="Cinta">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="iconos/icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="iconos/icono-180.png">
 <style>
+@font-face{font-family:Saira;src:url(fuentes/saira.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:VT323;src:url(fuentes/vt323.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light;--body:#cbcac5;--hi:#e4e3df;--lo:#a9a8a2;--ink:#1b1b1a;--soft:#4b4a46;--rec:#c9200f;--on:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--body:#2b2b2a;--hi:#3d3d3b;--lo:#171716;--ink:#f0efeb;--soft:#b9b8b2}}
 :root[data-theme=dark]{color-scheme:dark;--body:#2b2b2a;--hi:#3d3d3b;--lo:#171716;--ink:#f0efeb;--soft:#b9b8b2}
@@ -17,7 +22,7 @@ button:disabled{opacity:.45}
 .main{background:var(--rec)!important;color:var(--on)!important}
 :focus-visible,.b:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;max-width:1240px;margin:auto}
+#app{height:100%;height:100dvh;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;max-width:1240px;margin:auto}
 header{display:flex;align-items:center;gap:8px;padding:8px 16px}
 h1{font-size:22px;line-height:1.05;font-weight:700;margin:0 auto 0 0}
 .file{position:absolute;opacity:0;width:1px;height:1px}
@@ -66,11 +71,11 @@ h1{font-size:22px;line-height:1.05;font-weight:700;margin:0 auto 0 0}
 #looks button:focus-visible{outline-offset:-3px}
 #looks{padding-top:6px}
 #adj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 28px;align-content:start}
-.row{display:flex;align-items:center;gap:10px;min-height:44px}#fmt .row,#osd .row{min-height:50px}
+.row{display:flex;align-items:center;gap:10px;min-height:44px}#fmt .row,#osd .row{min-height:50px}#adj .row:has(button){min-height:54px}
 .row>label{width:108px;flex:none;font-size:15px}
 .row output{width:34px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
 .row input[type=range]{flex:1;height:44px;accent-color:var(--rec);margin:0}
-.row input[type=datetime-local]{flex:1;font:inherit;font-size:16px;height:44px;border:0;border-radius:10px;padding:0 10px;background:var(--hi);color:var(--ink)}
+.row input[type=datetime-local],.row input[type=text]{flex:1;font:inherit;font-size:16px;height:44px;border:0;border-radius:10px;padding:0 10px;background:var(--hi);color:var(--ink)}
 .row input[type=checkbox]{width:24px;height:24px;accent-color:var(--rec)}
 .seg{display:flex;flex:1;gap:4px}.seg button{flex:1 1 auto;padding:0 6px;font-size:15px}
 .seg [aria-pressed=true]{background:var(--ink);color:var(--body)}
@@ -89,8 +94,8 @@ h1{font-size:22px;line-height:1.05;font-weight:700;margin:0 auto 0 0}
 <div class="row"><label for="when">Día y hora</label><input type="datetime-local" id="when"></div>
 <div class="row"><label for="recOn">REC y batería</label><input type="checkbox" id="recOn"></div></div>
 <div class="pane" id="fmt" hidden>
-<div class="row"><label>Encuadre</label><div class="seg" id="ar"></div></div>
-<div class="row"><label>Calidad</label><div class="seg" id="q"></div></div>
+<div class="row"><label id="arL">Encuadre</label><div class="seg" id="ar" role="group" aria-labelledby="arL"></div></div>
+<div class="row"><label id="qL">Calidad</label><div class="seg" id="q" role="group" aria-labelledby="qL"></div></div>
 <div class="row"><label for="mute">Sin audio</label><input type="checkbox" id="mute"></div></div></div>
 </div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><div>
@@ -166,8 +171,12 @@ const looks=[
 ].map(([n,p])=>[n,{...base,...p}]);
 const sl=[["mixv","Intensidad",0,1],["grain","Grano",0,1.5],["leak","Fugas de luz",0,1.5],["bleed","Color corrido",0,2],["soft","Suavidad",0,1.5],["bloom","Resplandor",0,1.5],["temp","Temperatura",-1,1],["contrast","Contraste",.6,1.6],["sat","Color",0,2],["fade","Negro lavado",0,1],["vig","Viñeta",0,1],["shake","Temblor",0,1.5]];
 const local=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
-let S={look:0,p:{...looks[0][1]},seed:.3,ar:"9:16",q:1080,date:true,rec:false,when:local(new Date()),mute:false,ox:.5,oy:.5};
-try{const v=JSON.parse(localStorage.cinta||"null");if(v&&looks[v.look])S={...S,...v,p:{...base,...v.p}}}catch{}
+/* Looks propios: se guardan aparte y se identifican por id; los de fábrica, por nombre */
+let own=[];try{const v=JSON.parse(localStorage["cinta-looks"]||"[]");if(Array.isArray(v))own=v.filter(x=>x&&x.id&&x.name&&x.p).map(x=>({...x,p:{...base,...x.p}}))}catch{}
+const all=()=>[...looks.map(([n,p])=>({id:n,name:n,p})),...own],look=id=>all().find(x=>x.id===id);
+const keepOwn=()=>{try{localStorage["cinta-looks"]=JSON.stringify(own);return true}catch{return false}};
+let S={look:looks[0][0],p:{...looks[0][1]},seed:.3,ar:"9:16",q:1080,date:true,rec:false,when:local(new Date()),mute:false,ox:.5,oy:.5};
+try{const v=JSON.parse(localStorage.cinta||"null");if(v&&typeof v.look==="number")v.look=looks[v.look]?.[0];if(v&&look(v.look))S={...S,...v,p:{...base,...v.p}}}catch{}
 let when=0;
 const keep=()=>{try{localStorage.cinta=JSON.stringify(S)}catch{}};
 
@@ -176,14 +185,17 @@ function Renderer(cv){
  const st=document.createElement("canvas"),c=st.getContext("2d");
  const gl=cv.getContext("webgl2",{alpha:false,preserveDrawingBuffer:true});if(!gl)throw Error("Este navegador no tiene WebGL 2.");
  const sh=(k,s)=>{const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x};
- const pr=gl.createProgram();
+ let pr,U={};const u=n=>U[n]??=gl.getUniformLocation(pr,n);
+ const init=()=>{pr=gl.createProgram();U={};
  gl.attachShader(pr,sh(gl.VERTEX_SHADER,"#version 300 es\nout vec2 uv;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0,1);}"));
  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,$("fs").textContent));gl.linkProgram(pr);gl.useProgram(pr);
  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
- for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);
- const U={},u=n=>U[n]??=gl.getUniformLocation(pr,n);
- return{size(w,h){if(cv.width!==w||cv.height!==h){cv.width=st.width=w;cv.height=st.height=h}},
- draw(src,t,p,osd){
+ for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b)};
+ init();
+ /* iOS puede retirar el contexto con la app en segundo plano: se rehace al volver */
+ cv.addEventListener("webglcontextlost",e=>e.preventDefault());cv.addEventListener("webglcontextrestored",()=>{init();dirty=true});
+ return{lost:()=>gl.isContextLost(),size(w,h){if(cv.width!==w||cv.height!==h){cv.width=st.width=w;cv.height=st.height=h}},
+ draw(src,t,p,osd){if(gl.isContextLost())return;
   const W=st.width,H=st.height,k=Math.max(W/src.w,H/src.h),sw=W/k,sh=H/k;
   src.draw(c,(src.w-sw)*S.ox,(src.h-sh)*S.oy,sw,sh,W,H,t);
   if(osd)text(c,W,H,t);
@@ -235,16 +247,17 @@ function tick(ts){requestAnimationFrame(tick);if(busy)return;const dt=Math.min(.
  if(!playing&&!dirty)return;if(file&&V.readyState<2)return;
  const q=S.p.fps&&!orig?Math.floor(t*S.p.fps):-1;if(q>=0&&q===lastQ&&!dirty)return;lastQ=q;dirty=false;
  view.size(...dims(720));view.draw(src,t,orig?plain:S.p,!orig)}
-function thumbs(){small.size(168,216);document.querySelectorAll("#looks canvas").forEach((c,i)=>{small.draw(src,Math.max(now(),1.5),looks[i][1],false);c.getContext("2d").drawImage(mini,0,0)})}
+function thumbs(){small.size(168,216);const L=all();document.querySelectorAll("#looks canvas").forEach((c,i)=>{small.draw(src,Math.max(now(),1.5),L[i].p,false);c.getContext("2d").drawImage(mini,0,0)})}
 
 /* Controles */
-$("looks").innerHTML=looks.map(([n],i)=>`<button data-i="${i}"><canvas width="168" height="216"></canvas>${n}</button>`).join("");
-$("adj").innerHTML=sl.map(([k,n,lo,hi])=>`<div class="row"><label for="s-${k}">${n}</label><input type="range" id="s-${k}" min="${lo}" max="${hi}" step="any"><output id="o-${k}"></output></div>`).join("")+`<div class="row"><button id="reset">Restablecer look</button><button id="reseed">Cambiar fugas</button></div>`;
+function grid(){$("looks").replaceChildren(...all().map(({id,name})=>{const x=document.createElement("button"),c=document.createElement("canvas");c.width=168;c.height=216;x.dataset.i=id;x.append(c,name);return x}))}
+grid();
+$("adj").innerHTML=sl.map(([k,n,lo,hi])=>`<div class="row"><label for="s-${k}">${n}</label><input type="range" id="s-${k}" min="${lo}" max="${hi}" step="any"><output id="o-${k}"></output></div>`).join("")+`<div class="row"><button id="reset">Restablecer look</button><button id="reseed">Cambiar fugas</button></div><div class="row"><input type="text" id="name" maxlength="12" placeholder="Nombre del look" aria-label="Nombre del look nuevo" autocomplete="off"><button id="add">Guardar look</button></div><div class="row"><button id="del">Borrar este look</button></div>`;
 const seg=(id,vals,k)=>{$(id).innerHTML=vals.map(([v,n])=>`<button data-v="${v}">${n}</button>`).join("");$(id).onclick=e=>{const v=e.target.dataset.v;if(!v)return;S[k]=k==="q"?+v:v;S.ox=S.oy=.5;sync()}};
 seg("ar",[["9:16","9:16"],["4:5","4:5"],["4:3","4:3"],["Original","Original"]],"ar");seg("q",[[720,"720p"],[1080,"1080p"]],"q");
 const ico={play:'<svg viewBox="0 0 20 20"><path d="M4 2l14 8-14 8z"/></svg>',pause:'<svg viewBox="0 0 20 20"><path d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg>',on:'<svg viewBox="0 0 20 20"><path d="M1 7h4l5-5v16l-5-5H1zM13 6q4 4 0 8l1.500 1.500q6-5.500 0-11z"/></svg>',off:'<svg viewBox="0 0 20 20"><path d="M1 7h4l5-5v16l-5-5H1zM12 7l1.400-1.400 6 6L18 13zM18 5.600L19.400 7l-6 6L12 11.600z"/></svg>'};
 function sync(){
- document.querySelectorAll("#looks button").forEach((x,i)=>x.setAttribute("aria-pressed",i===S.look));
+ document.querySelectorAll("#looks button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.i===S.look));$("del").parentNode.hidden=!own.some(x=>x.id===S.look);$("del").textContent="Borrar este look";
  for(const[k,,lo,hi]of sl){$("s-"+k).value=S.p[k];$("o-"+k).textContent=k==="temp"?Math.round(S.p[k]*100):Math.round((S.p[k]-lo)/(hi-lo)*100)}
  for(const[i,k]of[["ar","ar"],["q","q"]])$(i).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===String(S[k])));
  $("dateOn").checked=S.date;$("recOn").checked=S.rec;$("mute").checked=S.mute;if($("when").value!==S.when)$("when").value=S.when;when=+new Date(S.when)||Date.now();
@@ -252,46 +265,58 @@ function sync(){
  $("play").innerHTML=playing?ico.pause:ico.play;$("play").setAttribute("aria-label",playing?"Pausar":"Reproducir");
  $("snd").innerHTML=V.muted?ico.off:ico.on;$("snd").setAttribute("aria-label",V.muted?"Activar sonido":"Silenciar");$("snd").disabled=!file;
  dirty=true;keep()}
-$("looks").onclick=e=>{const x=e.target.closest("button");if(!x)return;S.look=+x.dataset.i;S.p={...looks[S.look][1]};sync()};
-$("adj").oninput=e=>{S.p[e.target.id.slice(2)]=+e.target.value;sync()};
-$("reset").onclick=()=>{S.p={...looks[S.look][1]};sync()};
+$("looks").onclick=e=>{const x=e.target.closest("button");if(!x)return;const l=look(x.dataset.i);S.look=l.id;S.p={...l.p};if(l.seed!=null)S.seed=l.seed;sync()};
+$("adj").oninput=e=>{if(e.target.type!=="range")return;S.p[e.target.id.slice(2)]=+e.target.value;sync()};
+$("reset").onclick=()=>{const l=look(S.look);S.p={...l.p};if(l.seed!=null)S.seed=l.seed;sync()};
+$("add").onclick=()=>{const name=$("name").value.trim()||"Mío "+(own.length+1),l={id:"propio-"+Date.now(),name,p:{...S.p},seed:S.seed};own.push(l);if(!keepOwn()){own.pop();$("name").value="";$("name").placeholder="No hay espacio para guardar";return}
+ S.look=l.id;$("name").value="";$("name").blur();grid();sync();thumbs();tab("looks");$("looks").lastChild.scrollIntoView({inline:"end",block:"nearest"})};
+$("name").onkeydown=e=>{if(e.key==="Enter")$("add").click()};
+$("del").onclick=e=>{if(e.target.textContent!=="¿Borrar? Toca otra vez"){e.target.textContent="¿Borrar? Toca otra vez";return}
+ own=own.filter(x=>x.id!==S.look);keepOwn();S.look=looks[0][0];S.p={...looks[0][1]};grid();sync();thumbs();tab("looks")};
 $("reseed").onclick=()=>{S.seed=Math.random();if(S.p.leak<.3)S.p.leak=.6;sync()};
 $("dateOn").onchange=e=>{S.date=e.target.checked;sync()};$("recOn").onchange=e=>{S.rec=e.target.checked;sync()};$("mute").onchange=e=>{S.mute=e.target.checked;sync()};
 $("when").onchange=e=>{if(e.target.value)S.when=e.target.value.slice(0,16);sync()};
-$("tabs").onclick=e=>{const p=e.target.dataset.p;if(!p)return;document.querySelectorAll("#tabs button").forEach(x=>{const y=x===e.target;x.setAttribute("aria-selected",y);$(x.dataset.p).hidden=!y})};
+const tab=p=>document.querySelectorAll("#tabs button").forEach(x=>{const y=x.dataset.p===p;x.setAttribute("aria-selected",y);$(x.dataset.p).hidden=!y});
+$("tabs").onclick=e=>{const p=e.target.dataset.p;if(p)tab(p)};
 $("t0").oninput=e=>{a=Math.max(0,Math.min(e.target.value/1000*dur,b-Math.min(.5,dur)));seek(a);sync()};
 $("t1").oninput=e=>{b=Math.min(dur,Math.max(e.target.value/1000*dur,a+Math.min(.5,dur)));seek(Math.max(a,b-.6));sync()};
 function play(v){playing=v;if(file)v?V.play().catch(()=>{playing=false;sync()}):V.pause();sync()}
 $("play").onclick=()=>play(!playing);$("snd").onclick=()=>{V.muted=!V.muted;sync()};
 const C=$("cmp");C.onpointerdown=e=>{C.setPointerCapture(e.pointerId);orig=dirty=true};C.onpointerup=C.onpointercancel=()=>{orig=false;dirty=true};C.oncontextmenu=e=>e.preventDefault();
 C.onkeydown=e=>{if(e.key===" "||e.key==="Enter")orig=dirty=true};C.onkeyup=C.onblur=()=>{orig=false;dirty=true};
-const vw=$("view");vw.onpointerdown=e=>vw.setPointerCapture(e.pointerId);
-vw.onpointermove=e=>{if(!e.buttons)return;const r=vw.getBoundingClientRect(),k=Math.max(r.width/src.w,r.height/src.h),cl=x=>Math.max(0,Math.min(1,x)),ex=src.w*k-r.width,ey=src.h*k-r.height;if(ex>2)S.ox=cl(S.ox-e.movementX/ex);if(ey>2)S.oy=cl(S.oy-e.movementY/ey);dirty=true};vw.onpointerup=keep;
+const vw=$("view");let drag=null;vw.onpointerdown=e=>{if(drag)return;vw.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}};
+vw.onpointermove=e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;const r=vw.getBoundingClientRect(),k=Math.max(r.width/src.w,r.height/src.h),cl=x=>Math.max(0,Math.min(1,x)),ex=src.w*k-r.width,ey=src.h*k-r.height;if(ex>2)S.ox=cl(S.ox-dx/ex);if(ey>2)S.oy=cl(S.oy-dy/ey);dirty=true};vw.onpointerup=vw.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;keep()}};
+V.onseeked=()=>dirty=true;
 
 let url;
 $("file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("note").hidden=false;$("note").textContent="Abriendo vídeo…";
  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);V.src=url;V.load();V.play().catch(()=>{});
- V.onerror=()=>{file=null;src=demo;dur=b=8;a=clock=0;$("exp").hidden=true;$("note").textContent="No se puede abrir este vídeo. Prueba con otro MP4 o MOV.";sync()};
+ V.onerror=()=>{file=null;src=demo;dur=b=8;a=clock=0;$("exp").hidden=true;$("openT").textContent="Abrir vídeo";$("openL").classList.add("main");V.onloadeddata=null;V.removeAttribute("src");V.load();S.ox=S.oy=.5;playing=true;$("note").hidden=false;$("note").textContent="No se puede abrir este vídeo. Prueba con otro MP4 o MOV.";sync();thumbs()};
  V.onloadeddata=()=>{file=f;dur=V.duration;a=0;b=dur;src={w:V.videoWidth,h:V.videoHeight,draw(c,sx,sy,sw,sh,W,H){c.drawImage(V,sx,sy,sw,sh,0,0,W,H)}};S.ox=S.oy=.5;S.when=local(new Date(f.lastModified));
   $("note").hidden=true;$("exp").hidden=false;$("openT").textContent="Cambiar";$("openL").classList.remove("main");playing=true;V.play().catch(()=>{playing=false;sync()});sync();thumbs()}};
 
 /* Exportación */
-let conv=null,blob=null,outUrl,stop=false;const sheet=(h,p)=>{$("sh").textContent=h;$("sp").textContent=p;$("sheet").hidden=false};
+let conv=null,blob=null,outUrl,stop=false;const TMP="cinta-export.mp4",LONG=100e6;/* por encima de este tamaño estimado (bytes), el MP4 se escribe en disco y no en memoria */
+const clean=async()=>{try{await(await navigator.storage.getDirectory()).removeEntry(TMP)}catch{}};clean();
+async function disk(){try{const h=await(await navigator.storage.getDirectory()).getFileHandle(TMP,{create:true});return{h,w:await h.createWritable()}}catch{return null}}
+const sheet=(h,p)=>{$("app").inert=true;$("sh").textContent=h;$("sp").textContent=p;$("sheet").hidden=false};
 $("exp").onclick=async()=>{
  const was=playing;play(false);busy=true;stop=false;blob=null;$("save").hidden=$("out").hidden=true;$("prog").hidden=false;$("prog").firstChild.style.width="0";$("shut").textContent="Cancelar";
  sheet("Exportando","Mantén esta pantalla abierta hasta que termine.");$("shut").focus();
- let r,lock;try{lock=await navigator.wakeLock?.request("screen")}catch{}
+ let r,lock,tmp=null;try{lock=await navigator.wakeLock?.request("screen")}catch{}
  try{
   if(!self.VideoEncoder||!self.VideoDecoder)throw Error("Tu iPhone necesita una versión más reciente de iOS para exportar.");
   if(!self.Mediabunny)throw Error("No se ha cargado el exportador. Recarga la página.");
-  const M=Mediabunny,input=new M.Input({source:new M.BlobSource(file),formats:M.ALL_FORMATS}),target=new M.BufferTarget(),output=new M.Output({format:new M.Mp4OutputFormat({fastStart:"in-memory"}),target});
+  const M=Mediabunny,input=new M.Input({source:new M.BlobSource(file),formats:M.ALL_FORMATS}),rateV=S.q===1080?14e6:7e6;
+  await clean();if((b-a)*rateV/8>LONG)tmp=await disk();
+  const target=tmp?new M.StreamTarget(tmp.w,{chunked:true,chunkSize:2**22}):new M.BufferTarget(),output=new M.Output({format:new M.Mp4OutputFormat({fastStart:tmp?false:"in-memory"}),target});
   const cv=document.createElement("canvas"),[w,h]=dims(S.q);r=Renderer(cv);r.size(w,h);
   const vt=await input.getPrimaryVideoTrack();if(!vt)throw Error("Este archivo no tiene pista de vídeo.");
   const rate=(await vt.computePacketStats(120)).averagePacketRate;
   const p={...S.p},t0=a,t1=b;let q=-1,off=null;
   conv=await M.Conversion.init({input,output,trim:{start:t0,end:t1},tags:{},
-   video:(tr,n)=>n>1?{discard:true}:{codec:"avc",bitrate:S.q===1080?14e6:7e6,width:w,height:h,fit:"fill",forceTranscode:true,allowRotationMetadata:false,processedWidth:w,processedHeight:h,...(rate>31?{frameRate:30}:{}),
-    process:s=>{off??=s.timestamp>=t0-.02&&t0>.1?0:t0;const t=s.timestamp+off,k=p.fps?Math.floor(t*p.fps):-1;
+   video:(tr,n)=>n>1?{discard:true}:{codec:"avc",bitrate:rateV,width:w,height:h,fit:"fill",forceTranscode:true,allowRotationMetadata:false,processedWidth:w,processedHeight:h,...(rate>31?{frameRate:30}:{}),
+    process:s=>{if(r.lost())throw Error("El sistema ha interrumpido la exportación. Mantén la app en pantalla e inténtalo otra vez.");off??=s.timestamp>=t0-.02&&t0>.1?0:t0;const t=s.timestamp+off,k=p.fps?Math.floor(t*p.fps):-1;
      if(k<0||k!==q){q=k;r.draw({w:s.displayWidth,h:s.displayHeight,draw(c,sx,sy,sw,sh,W,H){s.draw(c,sx,sy,sw,sh,0,0,W,H)}},t,p,true)}return cv}},
    audio:(tr,n)=>S.mute||n>1?{discard:true}:{}});
   if(!conv.isValid)throw Error("Este formato de vídeo no se puede convertir aquí.");
@@ -299,12 +324,14 @@ $("exp").onclick=async()=>{
   conv.onProgress=x=>{const n=Math.round(x*100);$("prog").firstChild.style.width=n+"%";$("sh").textContent="Exportando "+n+" %"};
   if(stop)throw Error("stop");
   await conv.execute();
-  blob=new Blob([target.buffer],{type:"video/mp4"});if(outUrl)URL.revokeObjectURL(outUrl);outUrl=URL.createObjectURL(blob);
+  if(tmp){const f=await tmp.h.getFile();blob=f.slice(0,f.size,"video/mp4")}else blob=new Blob([target.buffer],{type:"video/mp4"});if(outUrl)URL.revokeObjectURL(outUrl);outUrl=URL.createObjectURL(blob);
   $("out").src=outUrl;$("out").hidden=$("save").hidden=false;$("prog").hidden=true;$("shut").textContent="Seguir editando";
   sheet("Vídeo listo",`${w}×${h}, ${(blob.size/1048576).toFixed(1).replace(".",",")} MB.`+(lost?" El audio de este clip no se pudo conservar.":""));
- }catch(e){if(stop)$("sheet").hidden=true;else{console.error(e);$("prog").hidden=true;$("shut").textContent="Cerrar";sheet("No se pudo exportar",e.message||"Prueba en 720p o con un clip más corto.")}}
+ }catch(e){if(tmp){try{await tmp.w.abort()}catch{}clean()}if(stop)hide();else{console.error(e);$("prog").hidden=true;$("shut").textContent="Cerrar";sheet("No se pudo exportar",e.message||"Prueba en 720p o con un clip más corto.")}}
  r?.end();conv=null;lock?.release?.();busy=false;dirty=true;if(was&&!blob)play(true)};
-$("shut").onclick=()=>{if(busy){stop=true;conv?.cancel?.();return}$("out").pause();$("sheet").hidden=true;play(true)};
+function hide(){$("sheet").hidden=true;$("app").inert=false}
+$("shut").onclick=()=>{if(busy){stop=true;conv?.cancel?.();return}$("out").pause();$("out").removeAttribute("src");$("out").load();if(outUrl)URL.revokeObjectURL(outUrl);outUrl=blob=null;clean();hide();play(true)};
+$("sheet").onkeydown=e=>{if(e.key==="Escape"&&!busy)$("shut").click()};
 let dl=null;self.claude?.use?.("downloads").then(x=>dl=x);
 $("save").onclick=async()=>{const n="cinta-"+local(new Date()).replace(/[:T]/g,"-")+".mp4";
  try{if(dl){await dl.save({filename:n,data:blob});$("sp").textContent="Enviado. En el iPhone elige «Guardar vídeo» para tenerlo en Fotos."}
@@ -314,5 +341,6 @@ $("save").onclick=async()=>{const n="cinta-"+local(new Date()).replace(/[:T]/g,"
 
 sync();thumbs();requestAnimationFrame(tick);
 document.fonts?.load("40px VT323").then(()=>dirty=true);
+if(!self.claude&&self.isSecureContext)navigator.serviceWorker?.register("sw.js").catch(()=>{});
 }
 </script></body></html>

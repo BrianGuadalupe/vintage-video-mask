@@ -2,7 +2,7 @@
 
 Web app para iPhone que aplica un acabado de videocámara antigua a clips del carrete y exporta un MP4 para reels. Todo se procesa en el dispositivo: sin servidor, sin cuenta y sin subir vídeos.
 
-Estado: primera versión, 23 de diciembre de 2026.
+Estado: segunda versión, 23 de diciembre de 2026.
 
 ## Archivos
 
@@ -11,9 +11,14 @@ Estado: primera versión, 23 de diciembre de 2026.
 | `index.html` | Toda la app: interfaz, estilos, shader y lógica |
 | `mediabunny.js` | Mediabunny 1.60.0, sin modificar (lee, recodifica y escribe vídeo) |
 | `LICENSE-mediabunny.txt` | Licencia MPL 2.0 de Mediabunny |
+| `sw.js` | Service worker: uso sin conexión |
+| `manifest.webmanifest`, `iconos/` | Nombre e icono al añadirla a la pantalla de inicio |
+| `fuentes/` | Saira y VT323 (subconjunto latino) y sus licencias |
+| `pruebas/prueba.cjs` | Prueba automática en Chromium |
+| `README.md` | Presentación del repositorio |
 | `PROYECTO.md` | Este documento |
 
-No hay compilación ni dependencias que instalar. Lo único externo son las fuentes Saira y VT323 de Google Fonts; sin conexión se usan fuentes del sistema.
+No hay compilación ni dependencias que instalar, y la app no pide nada a otros servidores. `mediabunny.js` es el archivo `dist/bundles/mediabunny.min.cjs` del paquete de npm.
 
 ## Funciones
 
@@ -22,10 +27,12 @@ No hay compilación ni dependencias que instalar. Lo único externo son las fuen
 - 12 ajustes finos, restablecer look y cambiar el patrón de fugas de luz.
 - Fecha y hora impresas, con reloj que avanza; REC, contador y batería.
 - Recorte de inicio y final (mínimo 0,5 s).
+- Guardar tus ajustes como look propio (Ajustes → Guardar look) y borrarlo.
+- Instalable en la pantalla de inicio y utilizable sin conexión tras abrirla una vez.
 - Encuadre 9:16, 4:5, 4:3 u original. Se arrastra la imagen para reencuadrar.
 - «Ver original»: mantener pulsado para comparar.
 - Exportar a 720p o 1080p, con o sin audio, y cancelar a mitad.
-- Recuerda los últimos ajustes en el navegador (`localStorage`, clave `cinta`). El vídeo no se guarda.
+- Recuerda los últimos ajustes en el navegador (`localStorage`, claves `cinta` y `cinta-looks`). El vídeo no se guarda.
 
 ## Looks
 
@@ -66,6 +73,7 @@ Los textos se dibujan **antes** del shader. Así se emborronan y reciben grano c
 
 ### Exportación
 
+- Si el MP4 estimado pasa de 100 MB (alrededor de 1 minuto a 1080p o 2 a 720p), se escribe en el almacenamiento privado del navegador (OPFS) en vez de en memoria. El temporal se borra al cerrar el resultado, al cancelar o al volver a abrir la app. Si el navegador no lo permite, se usa la memoria. El límite es `LONG`.
 - Vídeo H.264: 14 Mbps en 1080p y 7 Mbps en 720p.
 - Los clips de más de 31 fps salen a 30 fps; el resto conserva su cadencia.
 - Los looks con `fps` (Súper 8) repiten fotogramas dentro del archivo para simular esa cadencia.
@@ -79,6 +87,7 @@ Los textos se dibujan **antes** del shader. Así se emborronan y reciben grano c
 |---|---|
 | `#fs` | Shader con todo el look |
 | `base`, `looks` | Valores por defecto y los 8 looks |
+| `own`, `all()`, `look()` | Looks propios, lista completa y búsqueda por id |
 | `sl` | Deslizadores: clave, nombre, mínimo y máximo |
 | `S` | Estado guardado: look, parámetros, formato, fecha |
 | `Renderer()` | Dibuja un fotograma con el look |
@@ -87,6 +96,7 @@ Los textos se dibujan **antes** del shader. Así se emborronan y reciben grano c
 | `dims()` | Tamaño de salida según encuadre y calidad |
 | `tick()` | Bucle de la vista previa |
 | `sync()` | Refleja el estado en la interfaz y lo guarda |
+| `disk()`, `clean()` | Archivo temporal para clips largos |
 | `$("exp").onclick` | Exportación |
 | `$("save").onclick` | Guardar o compartir |
 
@@ -122,7 +132,7 @@ Añade una línea al final de `looks`; el botón y la miniatura aparecen solos. 
 ["Fiesta",{grain:.7,leak:.5,bloom:1,temp:.2,contrast:1.25,sat:1.2,vig:.4,shad:[.03,0,.04]}]
 ```
 
-Añádelo al final: el look elegido se guarda por posición.
+El look elegido se guarda por nombre: puedes reordenarlos, pero si cambias un nombre se perderá la última selección de quien lo usara. No repitas nombres.
 
 ## Usarla fuera de Claude
 
@@ -138,12 +148,12 @@ Abre `http://localhost:8000`. No la abras con doble clic ni desde el iPhone por 
 ### En el iPhone, con GitHub Pages
 
 1. Crea un repositorio público en GitHub.
-2. Sube los cuatro archivos a la raíz.
+2. Sube todos los archivos a la raíz, con sus carpetas.
 3. En Settings → Pages, elige la rama `main` y la carpeta `/ (root)`.
 4. Abre la dirección que te da GitHub en Safari.
 5. Compartir → Añadir a pantalla de inicio.
 
-Esta versión no incluye icono propio ni funciona sin conexión. Para eso faltan un `manifest.webmanifest`, un icono y un service worker.
+Después funciona sin conexión. Cuando publiques cambios, se verán la segunda vez que se abra la app, porque `sw.js` muestra la copia guardada mientras descarga la nueva. Si añades archivos, inclúyelos en `ARCHIVOS` y sube el número de `CACHE`.
 
 ## Requisitos
 
@@ -151,21 +161,30 @@ WebGL 2 y WebCodecs (`VideoEncoder` y `VideoDecoder`), es decir, una versión re
 
 ## Pruebas
 
-Probado en Chrome de escritorio, a tamaño de iPhone, con un clip sintético de 1920×1080 a 60 fps y marcado como girado:
+```bash
+node pruebas/prueba.cjs            # todo
+node pruebas/prueba.cjs interfaz   # solo las que contengan ese texto
+```
 
-- Abrir, recortar y exportar: correcto.
-- Resultado: MP4 H.264 de 720×1280 a 30 fps, con audio AAC de la misma duración.
+Necesita Node, Playwright con Chromium y ffmpeg. Usa un clip sintético de 1920×1080 a 60 fps y comprueba:
+
+- Exportar a 720p en memoria, girado y recortado: tamaño, 30 fps, duración y audio.
+- Exportar a 1080p en disco, cancelar y limpiar el temporal. Es un clip de 1 s con el límite `LONG` rebajado, no un clip largo real.
+- Archivo roto, arrastre, looks propios, paso desde la versión anterior y recuperación de WebGL.
+- Carga sin conexión y ausencia de peticiones externas.
 
 Sin probar:
 
 - iPhone real y Safari.
 - Vídeos HDR, de cámara lenta o con audio espacial.
-- Clips largos y exportación completa a 1080p.
+- Clips largos reales.
+- Instalación en la pantalla de inicio y uso sin conexión en iOS.
 - Guardado final en Fotos.
 
 ## Límites conocidos
 
-- El MP4 se monta en memoria: un clip largo puede cerrar la pestaña en iPhone.
+- Sin OPFS con escritura, un clip largo se monta en memoria y puede cerrar la pestaña en iPhone.
+- Los looks propios viven en el navegador: se pierden si borras los datos del sitio.
 - Hay que mantener la app en pantalla mientras exporta.
 - Un solo clip por vídeo; sin música, texto libre ni fotos.
 - El look se hizo a partir de una descripción, no del reel de referencia, que no se pudo abrir.
@@ -174,9 +193,7 @@ Sin probar:
 
 1. Probar en iPhone con clips reales y ajustar rendimiento.
 2. Afinar MiniDV con una captura del reel.
-3. Icono, pantalla completa y uso sin conexión.
-4. Sonido envejecido y fotos.
-5. Guardar looks propios.
+3. Sonido envejecido y fotos.
 
 ## Licencias
 
