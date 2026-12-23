@@ -174,9 +174,10 @@ Necesita Node, Playwright con Chromium y ffmpeg. Usa un clip sintético de 1920�
 - Archivo roto, arrastre, looks propios, paso desde la versión anterior y recuperación de WebGL.
 - Carga sin conexión y ausencia de peticiones externas.
 
-Sin probar:
+Funciona en un iPhone real, según una primera prueba manual.
 
-- iPhone real y Safari.
+Sin confirmar en iPhone:
+
 - Vídeos HDR, de cámara lenta o con audio espacial.
 - Clips largos reales.
 - Instalación en la pantalla de inicio y uso sin conexión en iOS.
@@ -192,7 +193,7 @@ Sin probar:
 
 ## Siguientes pasos posibles
 
-1. Probar en iPhone con clips reales y ajustar rendimiento.
+1. Probar en iPhone clips largos y HDR, y ajustar rendimiento.
 2. Afinar MiniDV con una captura del reel.
 3. Sonido envejecido y fotos.
 

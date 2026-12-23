@@ -4,15 +4,22 @@ Editor de vídeo para iPhone con look de videocámara antigua: MiniDV, Hi8, VHS,
 
 Todo se procesa en tu dispositivo: sin servidor, sin cuenta y sin subir vídeos.
 
-## Usarla
+**[Abrir Cinta](https://brianguadalupe.github.io/vintage-video-mask/)**
+
+## En el iPhone
+
+1. Abre <https://brianguadalupe.github.io/vintage-video-mask/> en Safari.
+2. Elige Compartir → Añadir a pantalla de inicio.
+
+Funciona en iPhone con una versión reciente de iOS (necesita WebGL 2 y WebCodecs). Está preparada para usarse sin conexión tras abrirla una vez.
+
+## En local
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Abre <http://localhost:8000>. Para tenerla en el iPhone, publícala con GitHub Pages (Settings → Pages → rama `main`, carpeta `/ (root)`), ábrela en Safari y elige Compartir → Añadir a pantalla de inicio. Después funciona sin conexión.
-
-Necesita WebGL 2 y WebCodecs. Todavía no se ha probado en un iPhone real.
+Abre <http://localhost:8000>. No hay nada que compilar ni instalar.
 
 ## Más
 
